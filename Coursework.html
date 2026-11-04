@@ -112,7 +112,8 @@
                 <div class="lesson-container">
                     <div v-for="lesson in sortedLessons" :key="lesson.id" class="lesson-card">
                         <h2>{{ lesson.subject }}</h2>
-                        <img :src="lesson.image" :alt="lesson.alt" class="lesson-image">
+
+                        <img :src="imageAddress(lesson)" :alt="lesson.alt" class="lesson-image">
                         <p><strong>Teacher:</strong> {{ lesson.teacher }}</p>
                         <p><strong>Location:</strong> {{ lesson.location }}</p>
                         <p><strong>Price:</strong> £{{ lesson.price }}</p>
@@ -166,6 +167,7 @@
 
     <script type="module">
         const { createApp } = Vue;
+        const SERVER_URL = "http://localhost:3000";
 
         const myApp = createApp({
             data() {
@@ -187,9 +189,12 @@
             },
             methods: {
                 async fetchData() {
-                    const url = "http://localhost:3000/";
+                    const url = SERVER_URL + "/lessons";
                     let response = await fetch(url);
                     this.lessons = await response.json();
+                },
+                imageAddress(lesson) {
+                    return SERVER_URL + "/images/" + lesson.image;
                 },
                 addToCart(lesson) {
                     if (this.canAddToCart(lesson)) {
@@ -222,12 +227,32 @@
                     }
                     return count;
                 },
-                submitForm() {
-                    alert("Order submitted successfully!");
-                    this.cart = [];
-                    this.order.name = "";
-                    this.order.phone = "";
-                    this.displayCart = false;
+                async submitForm() {
+                    const url = SERVER_URL + "/orders";
+                    const newOrder = {
+                        name: this.order.name,
+                        phone: this.order.phone,
+                        lessons: this.cart
+                    };
+                    const options = {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(newOrder)
+                    };
+
+                    try {
+                        let response = await fetch(url, options);
+                        let result = await response.json();
+                        alert("Order submitted successfully!");
+                        this.cart = [];
+                        this.order.name = "";
+                        this.order.phone = "";
+                        this.displayCard = false;
+                    } catch (error) {
+                        console.error("Error submitting order:", error);
+                    }
                 }
             },
             computed: {
@@ -249,7 +274,6 @@
                         } else if (a[attribute] < b[attribute]) {
                             comparison = -1;
                         }
-                        
                         return isAscending ? comparison : -comparison;
                     });
                 }
