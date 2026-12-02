@@ -148,9 +148,15 @@
                         <strong>Name:</strong> 
                         <input v-model="order.name" type="text">
                     </p>
+                    <p v-if="order.name !== '' && !isValidName">
+                        Please enter letters only for Name.
+                    </p>
                     <p>
                         <strong>Phone Number:</strong> 
                         <input v-model="order.phone" type="text">
+                    </p>
+                    <p v-if="order.phone !== '' && !isValidPhone">
+                        Please enter numbers only for Phone.
                     </p>
 
                     <h4>Order Summary</h4>
@@ -230,9 +236,10 @@
                 async submitForm() {
                     const url = SERVER_URL + "/orders";
                     const newOrder = {
-                        name: this.order.name,
-                        phone: this.order.phone,
-                        lessons: this.cart
+                        name: this.order.name.trim(),
+                        phone: this.order.phone.trim(),
+                        lessons: this.cart,
+                        spaces: this.cart.length
                     };
                     const options = {
                         method: 'POST',
@@ -274,8 +281,16 @@
                 numberOfItems() {
                     return this.cart.length;
                 },
+                isValidName() {
+                    const namePattern = /^[A-Za-z ]+$/;
+                    return namePattern.test(this.order.name.trim());
+                },
+                isValidPhone() {
+                    const phonePattern = /^[0-9]+$/;
+                    return phonePattern.test(this.order.phone.trim());
+                },
                 canCheckout() {
-                    return this.order.name.trim() !== "" && this.order.phone.trim() !== "";
+                    return this.isValidName && this.isValidPhone && this.cart.length > 0;
                 },
                 sortedLessons() {
                     let lessonsArray = this.lessons.slice(0);
