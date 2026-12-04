@@ -54,6 +54,13 @@
         .sort-group div {
             margin-bottom: 4px;
         }
+        .filter-input, .filter-select {
+            padding: 7px 10px;
+            border: 1px solid #cbd2d9;
+            border-radius: 5px;
+            font-size: 14px;
+            margin-top: 4px;
+        }
         .lesson-container {
             display: flex;
             flex-wrap: wrap;
@@ -157,6 +164,22 @@
         <main>
             <div v-if="!displayCart">
                 <div class="controls-container">
+                    <div class="sort-group">
+                        <strong>Search Lessons:</strong>
+                        <div>
+                            <input type="text" v-model="searchQuery" @input="fetchSearch" placeholder="Search..." class="filter-input">
+                        </div>
+                        <div style="margin-top: 8px;">
+                            <strong>Teacher:</strong>
+                            <select v-model="selectedTeacher" @change="fetchByTeacher" class="filter-select">
+                                <option value="">All Teachers</option>
+                                <option v-for="teacher in teacherOptions" :key="teacher" :value="teacher">
+                                    {{ teacher }}
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+
                     <div class="sort-group">
                         <strong>Sort By:</strong>
                         <div>
@@ -271,15 +294,44 @@
                     },
                     sortAttribute: "price",
                     ascendingOrder: true,
+                    searchQuery: "",
+                    selectedTeacher: "",
+                    teachers: [],
                     lessons: []
                 }
             },
             created() {
                 this.fetchData();
+                this.fetchTeachers();
             },
             methods: {
                 async fetchData() {
                     const url = SERVER_URL + "/lessons";
+                    let response = await fetch(url);
+                    this.lessons = await response.json();
+                },
+                async fetchTeachers() {
+                    try {
+                        const url = SERVER_URL + "/teachers";
+                        let response = await fetch(url);
+                        this.teachers = await response.json();
+                    } catch (error) {
+                        console.error("Error fetching teachers:", error);
+                    }
+                },
+                async fetchSearch() {
+                    this.selectedTeacher = "";
+                    const url = SERVER_URL + "/search?q=" + encodeURIComponent(this.searchQuery);
+                    let response = await fetch(url);
+                    this.lessons = await response.json();
+                },
+                async fetchByTeacher() {
+                    this.searchQuery = "";
+                    if (this.selectedTeacher === "") {
+                        this.fetchData();
+                        return;
+                    }
+                    const url = SERVER_URL + "/lessons/teacher/" + encodeURIComponent(this.selectedTeacher);
                     let response = await fetch(url);
                     this.lessons = await response.json();
                 },
@@ -365,6 +417,25 @@
                 numberOfItems() {
                     return this.cart.length;
                 },
+                teacherOptions() {
+                    let names = [];
+                    for (let i = 0; i < this.teachers.length; i++) {
+                        let t = this.teachers[i];
+                        let full = (t.firstName + " " + t.lastName).trim();
+                        if (full !== "" && !names.includes(full)) {
+                            names.push(full);
+                        }
+                    }
+                    if (names.length === 0) {
+                        for (let i = 0; i < this.lessons.length; i++) {
+                            let name = this.lessons[i].teacher;
+                            if (name && !names.includes(name)) {
+                                names.push(name);
+                            }
+                        }
+                    }
+                    return names;
+                },
                 isValidName() {
                     const namePattern = /^[A-Za-z ]+$/;
                     return namePattern.test(this.order.name.trim());
@@ -399,4 +470,3 @@
 
 </body>
 </html>
-
