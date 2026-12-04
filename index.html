@@ -7,25 +7,52 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <style>
         body {
-            font-family: Arial, sans-serif;
-            margin: 20px;
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            padding: 24px;
+            background-color: #f2f4f7;
+            color: #222222;
+        }
+        #app {
+            max-width: 1120px;
+            margin: 0 auto;
         }
         header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
-        }
-        .controls-container {
-            border: 1px solid #ddd;
-            padding: 15px;
+            background-color: #ffffff;
+            padding: 16px 24px;
+            border: 1px solid #d8dee6;
             border-radius: 8px;
             margin-bottom: 20px;
-            background-color: #f9f9f9;
         }
-        .sort-group {
-            display: inline-block;
-            margin-right: 30px;
+        header h1 {
+            margin: 0;
+            font-size: 24px;
+            color: #1f3a52;
+        }
+        .controls-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 32px;
+            border: 1px solid #d8dee6;
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            background-color: #ffffff;
+        }
+        .sort-group strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #1f3a52;
+        }
+        .sort-group label {
+            margin-left: 6px;
+            cursor: pointer;
+        }
+        .sort-group div {
+            margin-bottom: 4px;
         }
         .lesson-container {
             display: flex;
@@ -33,38 +60,84 @@
             gap: 20px;
         }
         .lesson-card {
-            border: 1px solid #ccc;
+            background-color: #ffffff;
+            border: 1px solid #d8dee6;
             border-radius: 8px;
             padding: 16px;
-            width: 250px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            width: 240px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .lesson-card h2 {
+            margin: 0 0 10px 0;
+            font-size: 19px;
+            color: #1f3a52;
+        }
+        .lesson-card p {
+            margin: 6px 0;
+            font-size: 14px;
         }
         .lesson-image {
             width: 100%;
-            height: auto;
-            border-radius: 4px;
+            height: 140px;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-bottom: 10px;
         }
         button {
-            padding: 8px 12px;
+            padding: 9px 14px;
+            font-size: 14px;
+            background-color: #1f5c99;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
             cursor: pointer;
         }
+        button:hover:not(:disabled) {
+            background-color: #174778;
+        }
         button:disabled {
+            background-color: #9aa5b1;
             cursor: not-allowed;
-            opacity: 0.6;
+            opacity: 0.7;
+        }
+        .cart-section, .checkout-form {
+            background-color: #ffffff;
+            border: 1px solid #d8dee6;
+            border-radius: 8px;
+            padding: 20px;
+            max-width: 520px;
+            margin-bottom: 20px;
+        }
+        .cart-section h2, .cart-section h3, .checkout-form h3, .checkout-form h4 {
+            margin-top: 0;
+            color: #1f3a52;
         }
         .cart-item {
-            border-bottom: 1px solid #ddd;
-            padding: 8px 0;
+            border-bottom: 1px solid #e4e7eb;
+            padding: 10px 0;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            max-width: 400px;
         }
-        .checkout-form {
-            margin-top: 20px;
+        .cart-item:last-child {
+            border-bottom: none;
         }
         .checkout-form p {
-            margin: 8px 0;
+            margin: 10px 0;
+        }
+        .checkout-form input[type="text"] {
+            padding: 7px 10px;
+            border: 1px solid #cbd2d9;
+            border-radius: 5px;
+            font-size: 14px;
+            margin-left: 6px;
+        }
+        .error-text {
+            color: #b42318;
+            font-size: 13px;
         }
     </style>
 </head>
@@ -76,7 +149,7 @@
         <header>
             <h1 v-text="sitename"></h1>
             <button @click="toggleCheckout" :disabled="numberOfItems === 0">
-                <i class="fa fa-shopping-cart" aria-hidden="true"></i> 
+                <i class="fa fa-shopping-cart" aria-hidden="true"></i>
                 Checkout ({{ numberOfItems }})
             </button>
         </header>
@@ -85,39 +158,48 @@
             <div v-if="!displayCart">
                 <div class="controls-container">
                     <div class="sort-group">
-                        <strong>Sort By:</strong><br>
-                        <input type="radio" id="subject" value="subject" v-model="sortAttribute">
-                        <label for="subject">Subject</label><br>
-
-                        <input type="radio" id="location" value="location" v-model="sortAttribute">
-                        <label for="location">Location</label><br>
-
-                        <input type="radio" id="price" value="price" v-model="sortAttribute">
-                        <label for="price">Price</label><br>
-
-                        <input type="radio" id="availability" value="availability" v-model="sortAttribute">
-                        <label for="availability">Spaces</label>
+                        <strong>Sort By:</strong>
+                        <div>
+                            <input type="radio" id="subject" value="subject" v-model="sortAttribute">
+                            <label for="subject">Subject</label>
+                        </div>
+                        <div>
+                            <input type="radio" id="location" value="location" v-model="sortAttribute">
+                            <label for="location">Location</label>
+                        </div>
+                        <div>
+                            <input type="radio" id="price" value="price" v-model="sortAttribute">
+                            <label for="price">Price</label>
+                        </div>
+                        <div>
+                            <input type="radio" id="availability" value="availability" v-model="sortAttribute">
+                            <label for="availability">Spaces</label>
+                        </div>
                     </div>
 
                     <div class="sort-group">
-                        <strong>Order:</strong><br>
-                        <input type="radio" id="ascending" :value="true" v-model="ascendingOrder">
-                        <label for="ascending">Ascending</label><br>
-
-                        <input type="radio" id="descending" :value="false" v-model="ascendingOrder">
-                        <label for="descending">Descending</label>
+                        <strong>Order:</strong>
+                        <div>
+                            <input type="radio" id="ascending" :value="true" v-model="ascendingOrder">
+                            <label for="ascending">Ascending</label>
+                        </div>
+                        <div>
+                            <input type="radio" id="descending" :value="false" v-model="ascendingOrder">
+                            <label for="descending">Descending</label>
+                        </div>
                     </div>
                 </div>
 
                 <div class="lesson-container">
                     <div v-for="lesson in sortedLessons" :key="lesson.id" class="lesson-card">
-                        <h2>{{ lesson.subject }}</h2>
-
-                        <img :src="imageAddress(lesson)" :alt="lesson.alt" class="lesson-image">
-                        <p><strong>Teacher:</strong> {{ lesson.teacher }}</p>
-                        <p><strong>Location:</strong> {{ lesson.location }}</p>
-                        <p><strong>Price:</strong> £{{ lesson.price }}</p>
-                        <p><strong>Spaces:</strong> {{ lesson.availability }}</p>
+                        <div>
+                            <h2>{{ lesson.subject }}</h2>
+                            <img :src="imageAddress(lesson)" :alt="lesson.alt" class="lesson-image">
+                            <p><strong>Teacher:</strong> {{ lesson.teacher }}</p>
+                            <p><strong>Location:</strong> {{ lesson.location }}</p>
+                            <p><strong>Price:</strong> £{{ lesson.price }}</p>
+                            <p><strong>Spaces:</strong> {{ lesson.availability }}</p>
+                        </div>
 
                         <button @click="addToCart(lesson)" :disabled="!canAddToCart(lesson)">
                             Add to Cart
@@ -127,17 +209,19 @@
             </div>
 
             <div v-else>
-                <h2>Checkout Page</h2>
+                <div class="cart-section">
+                    <h2>Checkout Page</h2>
 
-                <h3>Your Cart Items</h3>
-                <div v-if="cart.length === 0">
-                    <p>Your cart is empty.</p>
-                </div>
-                <div v-else>
-                    <div v-for="lesson in lessons" :key="lesson.id">
-                        <div v-if="cartCount(lesson.id) > 0" class="cart-item">
-                            <span>{{ lesson.subject }} (Quantity: {{ cartCount(lesson.id) }})</span>
-                            <button @click="removeFromCart(lesson)">Remove</button>
+                    <h3>Your Cart Items</h3>
+                    <div v-if="cart.length === 0">
+                        <p>Your cart is empty.</p>
+                    </div>
+                    <div v-else>
+                        <div v-for="lesson in lessons" :key="lesson.id">
+                            <div v-if="cartCount(lesson.id) > 0" class="cart-item">
+                                <span>{{ lesson.subject }} (Quantity: {{ cartCount(lesson.id) }})</span>
+                                <button @click="removeFromCart(lesson)">Remove</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -145,17 +229,17 @@
                 <div class="checkout-form">
                     <h3>Customer Information</h3>
                     <p>
-                        <strong>Name:</strong> 
+                        <strong>Name:</strong>
                         <input v-model="order.name" type="text">
                     </p>
-                    <p v-if="order.name !== '' && !isValidName">
+                    <p v-if="order.name !== '' && !isValidName" class="error-text">
                         Please enter letters only for Name.
                     </p>
                     <p>
-                        <strong>Phone Number:</strong> 
+                        <strong>Phone Number:</strong>
                         <input v-model="order.phone" type="text">
                     </p>
-                    <p v-if="order.phone !== '' && !isValidPhone">
+                    <p v-if="order.phone !== '' && !isValidPhone" class="error-text">
                         Please enter numbers only for Phone.
                     </p>
 
