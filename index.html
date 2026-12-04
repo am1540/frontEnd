@@ -240,7 +240,7 @@
                         <p>Your cart is empty.</p>
                     </div>
                     <div v-else>
-                        <div v-for="lesson in lessons" :key="lesson.id">
+                        <div v-for="lesson in allLessons" :key="lesson.id">
                             <div v-if="cartCount(lesson.id) > 0" class="cart-item">
                                 <span>{{ lesson.subject }} (Quantity: {{ cartCount(lesson.id) }})</span>
                                 <button @click="removeFromCart(lesson)">Remove</button>
@@ -297,6 +297,7 @@
                     searchQuery: "",
                     selectedTeacher: "",
                     teachers: [],
+                    allLessons: [],
                     lessons: []
                 }
             },
@@ -308,7 +309,9 @@
                 async fetchData() {
                     const url = SERVER_URL + "/lessons";
                     let response = await fetch(url);
-                    this.lessons = await response.json();
+                    let data = await response.json();
+                    this.allLessons = data;
+                    this.lessons = data;
                 },
                 async fetchTeachers() {
                     try {
@@ -319,21 +322,40 @@
                         console.error("Error fetching teachers:", error);
                     }
                 },
+                syncFilteredLessons(results) {
+                    let matched = [];
+                    for (let i = 0; i < results.length; i++) {
+                        let found = false;
+                        for (let j = 0; j < this.allLessons.length; j++) {
+                            if (this.allLessons[j].id === results[i].id) {
+                                matched.push(this.allLessons[j]);
+                                found = true;
+                                break;
+                            }
+                        }
+                        if (!found) {
+                            matched.push(results[i]);
+                        }
+                    }
+                    this.lessons = matched;
+                },
                 async fetchSearch() {
                     this.selectedTeacher = "";
                     const url = SERVER_URL + "/search?q=" + this.searchQuery;
                     let response = await fetch(url);
-                    this.lessons = await response.json();
+                    let results = await response.json();
+                    this.syncFilteredLessons(results);
                 },
                 async fetchByTeacher() {
                     this.searchQuery = "";
                     if (this.selectedTeacher === "") {
-                        this.fetchData();
+                        this.lessons = this.allLessons;
                         return;
                     }
                     const url = SERVER_URL + "/lessons/teacher/" + this.selectedTeacher;
                     let response = await fetch(url);
-                    this.lessons = await response.json();
+                    let results = await response.json();
+                    this.syncFilteredLessons(results);
                 },
                 imageAddress(lesson) {
                     return SERVER_URL + "/images/" + lesson.image;
@@ -394,9 +416,9 @@
                             let lessonId = this.cart[i];
                             if (!updatedIds.includes(lessonId)) {
                                 updatedIds.push(lessonId);
-                                for (let j = 0; j < this.lessons.length; j++) {
-                                    if (this.lessons[j].id === lessonId) {
-                                        let lesson = this.lessons[j];
+                                for (let j = 0; j < this.allLessons.length; j++) {
+                                    if (this.allLessons[j].id === lessonId) {
+                                        let lesson = this.allLessons[j];
                                         let putUrl = SERVER_URL + "/lessons/" + lesson._id;
                                         await fetch(putUrl, {
                                             method: 'PUT',
@@ -414,6 +436,9 @@
                         this.cart = [];
                         this.order.name = "";
                         this.order.phone = "";
+                        this.searchQuery = "";
+                        this.selectedTeacher = "";
+                        this.lessons = this.allLessons;
                         this.displayCart = false;
                     } catch (error) {
                         console.error("Error submitting order:", error);
@@ -434,8 +459,8 @@
                         }
                     }
                     if (names.length === 0) {
-                        for (let i = 0; i < this.lessons.length; i++) {
-                            let name = this.lessons[i].teacher;
+                        for (let i = 0; i < this.allLessons.length; i++) {
+                            let name = this.allLessons[i].teacher;
                             if (name && !names.includes(name)) {
                                 names.push(name);
                             }
