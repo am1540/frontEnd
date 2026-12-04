@@ -321,7 +321,7 @@
                 },
                 async fetchSearch() {
                     this.selectedTeacher = "";
-                    const url = SERVER_URL + "/search?q=" + encodeURIComponent(this.searchQuery);
+                    const url = SERVER_URL + "/search?q=" + this.searchQuery;
                     let response = await fetch(url);
                     this.lessons = await response.json();
                 },
@@ -331,7 +331,7 @@
                         this.fetchData();
                         return;
                     }
-                    const url = SERVER_URL + "/lessons/teacher/" + encodeURIComponent(this.selectedTeacher);
+                    const url = SERVER_URL + "/lessons/teacher/" + this.selectedTeacher;
                     let response = await fetch(url);
                     this.lessons = await response.json();
                 },
@@ -389,17 +389,24 @@
                         let response = await fetch(url, options);
                         let result = await response.json();
 
-                        for (let lessonId of [...new Set(this.cart)]) {
-                            let lesson = this.lessons.find(l => l.id === lessonId);
-                            if (lesson) {
-                                let putUrl = SERVER_URL + "/lessons/" + lesson._id;
-                                await fetch(putUrl, {
-                                    method: 'PUT',
-                                    headers: {
-                                        'Content-Type': 'application/json'
-                                    },
-                                    body: JSON.stringify({ availability: lesson.availability })
-                                });
+                        let updatedIds = [];
+                        for (let i = 0; i < this.cart.length; i++) {
+                            let lessonId = this.cart[i];
+                            if (!updatedIds.includes(lessonId)) {
+                                updatedIds.push(lessonId);
+                                for (let j = 0; j < this.lessons.length; j++) {
+                                    if (this.lessons[j].id === lessonId) {
+                                        let lesson = this.lessons[j];
+                                        let putUrl = SERVER_URL + "/lessons/" + lesson._id;
+                                        await fetch(putUrl, {
+                                            method: 'PUT',
+                                            headers: {
+                                                'Content-Type': 'application/json'
+                                            },
+                                            body: JSON.stringify({ availability: lesson.availability })
+                                        });
+                                    }
+                                }
                             }
                         }
 
